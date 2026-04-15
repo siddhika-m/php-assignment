@@ -1,7 +1,7 @@
 <?php
 
-$fname = $lname = $fullname = $greeting = $imgPath = $phoneNo = "";
-$fnameErr = $lnameErr = $imgErr = $phoneNoErr = "";
+$fname = $lname = $fullname = $greeting = $imgPath = $phoneNo = $email = "";
+$fnameErr = $lnameErr = $imgErr = $phoneNoErr = $emailErr = "";
 $marksTable = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -23,6 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       $lnameErr = "Only letters and white space allowed";
     }
   }
+
   if (empty($_POST["phoneNo"])) {
     $phoneNoErr = "* Phone number is required";
   } else {
@@ -31,6 +32,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       $phoneNoErr = "Invalid phone number format";
     }
   }
+
+  if (empty($_POST["email"])) {
+    $emailErr = "* Email is required";
+  } else {
+    $email = htmlspecialchars($_POST["email"]);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      $emailErr = "Invalid email format";
+    } else {
+      $apiKey = "f6ca298e198814d2d2e322dc7a187dc8";
+      $url = "http://apilayer.net/api/check?access_key=$apiKey&email=$email";
+
+      $response = file_get_contents($url);
+      $data = json_decode($response, true);
+
+      if ($data["format_valid"] && $data["smtp_check"]) {
+        $emailErr = "";
+      } else {
+        $emailErr = "Email exists format-wise but is NOT valid!";
+      }
+    }
+  }
+
   if (isset($_POST["submit"]) && isset($_FILES["input-img"]) && $_FILES["input-img"]["error"] === 0) {
 
     $target_dir = "uploads/";
@@ -53,7 +76,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       $imgErr = "Max file size is 2MB.";
     }
 
-    if (!$imgErr && !$fnameErr && !$lnameErr && !$phoneNoErr) {
+    if (!$imgErr && !$fnameErr && !$lnameErr && !$phoneNoErr && !$emailErr) {
       if (move_uploaded_file($_FILES["input-img"]["tmp_name"], $target_file)) {
         $imgPath = $target_file;
       } else {
@@ -61,7 +84,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       }
     }
   }
-  if (!$fnameErr && !$lnameErr && !$imgErr) {
+  if (!$fnameErr && !$lnameErr && !$imgErr && !$emailErr && !$phoneNoErr) {
     $fullname = $fname . " " . $lname;
     $greeting = "Hello, " . $fullname;
   }
@@ -132,6 +155,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
           </div>
 
           <div class="field">
+            <input type="text" placeholder="Enter email" name="email" value="<?php echo $email; ?>">
+            <span class="error"><?php echo $emailErr; ?></span>
+          </div>
+
+          <div class="field">
             <input type="file" accept="image/png, image/jpeg" name="input-img">
             <span class="error"><?php echo $imgErr; ?></span>
           </div>
@@ -139,7 +167,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
           <div class="field">
             <textarea name="marks" rows="6" cols="45"
               placeholder="Enter marks in format: Subject|Marks&#10;English|80&#10;"></textarea>
-
           </div>
 
           <button type="submit" name="submit">Submit</button>
@@ -147,27 +174,37 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </form>
       </div>
       <div class="uploaded-section">
-        <?php if (!$fnameErr && !$lnameErr && !$phoneNoErr && !$imgErr){ 
-         if ($greeting): ?>
-          <h2><?php echo $greeting; ?></h2>
-        <?php endif; ?>
-        <span class="error"><?php echo $imgErr; ?></span>
-        <?php if ($phoneNo): ?>
-          <h3>Phone Number: <?php echo $phoneNo; ?></h3>
-        <?php endif; ?>
-        <span class="error"><?php echo $phoneNoErr; ?></span>
-        <?php if ($imgPath): ?>
-          <div class="image-preview">
-            <h3>Your Uploaded Image:</h3>
-            <img src="<?php echo $imgPath; ?>" width="200">
-          </div>
-        <?php endif; ?>
-        <?php if ($marksTable): ?>
-          <div class="marks-table">
-            <h3>Your Marks:</h3>
-            <?php echo $marksTable; ?>
-          </div>
-        <?php endif; }?>
+        <?php if (!$fnameErr && !$lnameErr && !$phoneNoErr && !$imgErr) {
+          if ($greeting): ?>
+            <h2><?php echo $greeting; ?></h2>
+          <?php endif; ?>
+          <span class="error"><?php echo $imgErr; ?></span>
+
+          <?php if ($phoneNo): ?>
+            <h3>Phone Number: <?php echo $phoneNo; ?></h3>
+          <?php endif; ?>
+          <span class="error"><?php echo $phoneNoErr; ?></span>
+
+          <?php if ($email): ?>
+            <h3>Email: <?php echo $email; ?></h3>
+          <?php endif; ?>
+          <span class="error"><?php echo $emailErr; ?></span>
+
+          <?php if ($imgPath): ?>
+            <div class="image-preview">
+              <h3>Your Uploaded Image:</h3>
+              <img src="<?php echo $imgPath; ?>" width="200">
+            </div>
+          <?php endif; ?>
+
+          <?php if ($marksTable): ?>
+            <div class="marks-table">
+              <h3>Your Marks:</h3>
+              <?php echo $marksTable; ?>
+            </div>
+          <?php endif;
+
+        } ?>
       </div>
     </div>
   </div>
