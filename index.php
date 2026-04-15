@@ -1,7 +1,7 @@
 <?php
 
-$fname = $lname = $fullname = $greeting = $imgPath = "";
-$fnameErr = $lnameErr = $imgErr = "";
+$fname = $lname = $fullname = $greeting = $imgPath = $phoneNo = "";
+$fnameErr = $lnameErr = $imgErr = $phoneNoErr = "";
 $marksTable = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -23,7 +23,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       $lnameErr = "Only letters and white space allowed";
     }
   }
-
+  if (empty($_POST["phoneNo"])) {
+    $phoneNoErr = "* Phone number is required";
+  } else {
+    $phoneNo = htmlspecialchars($_POST["phoneNo"]);
+    if (!preg_match("/^(\+91)[6-9]\d{9}$/", $phoneNo)) {
+      $phoneNoErr = "Invalid phone number format";
+    }
+  }
   if (isset($_POST["submit"]) && isset($_FILES["input-img"]) && $_FILES["input-img"]["error"] === 0) {
 
     $target_dir = "uploads/";
@@ -46,7 +53,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       $imgErr = "Max file size is 2MB.";
     }
 
-    if (!$imgErr && !$fnameErr && !$lnameErr) {
+    if (!$imgErr && !$fnameErr && !$lnameErr && !$phoneNoErr) {
       if (move_uploaded_file($_FILES["input-img"]["tmp_name"], $target_file)) {
         $imgPath = $target_file;
       } else {
@@ -120,6 +127,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
           </div>
 
           <div class="field">
+            <input type="text" placeholder="Enter phone number" name="phoneNo" value="<?php echo $phoneNo; ?>">
+            <span class="error"><?php echo $phoneNoErr; ?></span>
+          </div>
+
+          <div class="field">
             <input type="file" accept="image/png, image/jpeg" name="input-img">
             <span class="error"><?php echo $imgErr; ?></span>
           </div>
@@ -135,10 +147,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </form>
       </div>
       <div class="uploaded-section">
-        <?php if ($greeting): ?>
+        <?php if (!$fnameErr && !$lnameErr && !$phoneNoErr && !$imgErr){ 
+         if ($greeting): ?>
           <h2><?php echo $greeting; ?></h2>
         <?php endif; ?>
         <span class="error"><?php echo $imgErr; ?></span>
+        <?php if ($phoneNo): ?>
+          <h3>Phone Number: <?php echo $phoneNo; ?></h3>
+        <?php endif; ?>
+        <span class="error"><?php echo $phoneNoErr; ?></span>
         <?php if ($imgPath): ?>
           <div class="image-preview">
             <h3>Your Uploaded Image:</h3>
@@ -150,7 +167,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <h3>Your Marks:</h3>
             <?php echo $marksTable; ?>
           </div>
-        <?php endif; ?>
+        <?php endif; }?>
       </div>
     </div>
   </div>
